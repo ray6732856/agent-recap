@@ -2,11 +2,11 @@
 
 串流平台、遊戲平台年底都在出年度回顧，那我們每天泡在裡面的 AI Agent 呢？
 
-`agent-recap` 會讀你電腦上 Claude Code、Claude Desktop（Code 分頁與 Cowork）、Codex 留下的紀錄，算出你今年花了多少時間跟 AI 一起工作，做成一頁一頁滑的回顧，最後附一張可以分享的圖卡。
+`agent-recap` 會讀你電腦上 Claude Code、Claude Desktop（Code 分頁與 Cowork）、Codex 留下的紀錄，算出你今年花了多少時間跟 AI 一起工作，做成一支直式的動態回顧：16 個畫面自動播放，每一幕都有動畫，像串流平台的年度回顧一樣可以點左右切換。也可以直接輸出成 1080×1920 的 MP4，拿去發 Reels、Shorts 或限時動態。
 
 - **只讀本機檔案，不連網、不上傳**，報告是存在你電腦裡的一個 HTML 檔
 - 換過很多帳號也沒關係，同一台電腦上的帳號會全部合在一起算
-- 不用安裝任何套件，只要 Node.js 22.15 以上
+- 不用安裝任何 npm 套件，只要 Node.js 22.15 以上（要輸出 MP4 另外需要 Chrome 或 Edge，以及 ffmpeg）
 
 ## 會算出什麼
 
@@ -24,7 +24,9 @@
 | 工具箱 | 最常用的 Skills、MCP、子代理類型 |
 | 專案 | 花最多時間的資料夾、最長一次不中斷 |
 | AI 工作人格 | 依你的使用習慣給的稱號 |
-| 分享卡 | 1080×1350 圖卡，只有總數，不含專案名稱與帳號 |
+| 總整理 | 六個數字一次看完，影片和圖卡都不含專案名稱與帳號 |
+
+播完之後往下滑，還有完整的數據頁（含專案排行、資料來源說明、1080×1350 分享圖卡）。
 
 ## 開始使用
 
@@ -37,6 +39,7 @@ node bin/agent-recap.mjs
 跑完會自動打開報告。常用選項：
 
 ```bash
+node bin/agent-recap.mjs --video           # 另外輸出 1080×1920 的 MP4
 node bin/agent-recap.mjs --year all        # 看全部，不限今年
 node bin/agent-recap.mjs --anon            # 專案名稱換成代號，方便截圖
 node bin/agent-recap.mjs --extra ~/舊電腦備份/.claude --extra ~/舊電腦備份/.codex
@@ -53,8 +56,15 @@ node bin/agent-recap.mjs --json            # 另外輸出一份 JSON
 | `--no-codex` | 不算 Codex |
 | `--no-auto-chat` | 不要自動去「下載」資料夾找 claude.ai 匯出檔 |
 | `--out <檔案>` | 報告存到哪裡，預設 `./agent-recap-<年>.html` |
+| `--video` | 另外輸出 1080×1920、30fps 的 MP4（需要 Chrome／Edge 與 ffmpeg，約 4 分鐘） |
 | `--json` | 另外輸出 JSON |
 | `--no-open` | 做完不要自動打開 |
+
+## 影片怎麼做的
+
+所有動畫都放在同一條 [GSAP](https://gsap.com) 時間軸上，可以跳到任何一個時間點。`--video` 會在背景開一個無頭 Chrome，一格一格跳到指定時間、截圖，再交給 ffmpeg 合成 MP4，所以影片和網頁上看到的完全一樣，不會掉格。
+
+在報告頁播完時按「錄成影片下載」，Chrome／Edge 會請你選擇分享這個分頁，直接錄下播放器那一塊。這個方式不用裝 ffmpeg，但畫質取決於你的螢幕大小。
 
 ## 把 claude.ai 聊天也算進來
 
@@ -91,8 +101,10 @@ Windows 對應 `%USERPROFILE%\.claude`、`%APPDATA%\Claude`，Linux 對應 `~/.c
 
 ## English
 
-`agent-recap` builds a "year in review" for your AI agent usage (Claude Code, Claude Desktop Code tab and Cowork, Codex, and optionally claude.ai chat exports) from files already on your machine. Nothing leaves your computer. Run `node bin/agent-recap.mjs` with Node 22.15+. The report UI is in Traditional Chinese for now.
+`agent-recap` builds a "year in review" for your AI agent usage (Claude Code, Claude Desktop Code tab and Cowork, Codex, and optionally claude.ai chat exports) from files already on your machine. Nothing leaves your computer. Run `node bin/agent-recap.mjs` with Node 22.15+. The report is an auto-playing 9:16 animated story (GSAP), and `--video` renders it frame by frame to a 1080×1920 MP4 using your local Chrome and ffmpeg. The UI is in Traditional Chinese for now.
 
 ## 授權
 
-MIT。這是社群做的開源工具，跟 Anthropic、OpenAI 沒有任何關係。
+MIT。`report/vendor/gsap.min.js` 是 GSAP，依它自己的 [Standard License](https://gsap.com/standard-license) 免費使用與散布。
+
+這是社群做的開源工具，跟 Anthropic、OpenAI、Google 都沒有任何關係。

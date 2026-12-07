@@ -12,6 +12,7 @@ import { scanCodex } from '../src/sources/codex.mjs';
 import { scanClaudeAi, findChatExports } from '../src/sources/claude-ai.mjs';
 import { aggregate } from '../src/aggregate.mjs';
 import { renderReport } from '../src/render.mjs';
+import { renderVideo, renderStills } from '../src/video.mjs';
 
 const HELP = `
 agent-recap：你的 AI Agent 年度回顧
@@ -26,12 +27,13 @@ agent-recap：你的 AI Agent 年度回顧
   --anon             把專案名稱換成代號，方便截圖分享
   --no-codex         不算 Codex
   --out <檔案>        報告存到哪裡（預設 ./agent-recap-<年>.html）
+  --video            另外輸出 1080×1920 的 MP4 動態影片（需要 Chrome 與 ffmpeg）
   --json             另外輸出一份 JSON
   --no-open          做完不要自動打開
 `;
 
 function parseArgs(argv) {
-  const a = { year: String(new Date().getFullYear()), chat: [], extra: [], anon: false, codex: true, open: true, json: false, out: null, autoChat: true };
+  const a = { video: false, stills: null, year: String(new Date().getFullYear()), chat: [], extra: [], anon: false, codex: true, open: true, json: false, out: null, autoChat: true };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const v = () => argv[++i];
@@ -43,6 +45,8 @@ function parseArgs(argv) {
     else if (k === '--no-auto-chat') a.autoChat = false;
     else if (k === '--out') a.out = v();
     else if (k === '--json') a.json = true;
+    else if (k === '--video') a.video = true;
+    else if (k === '--stills') { const x = v(); a.stills = x === 'ends' ? 'ends' : x.split(',').map(Number); }
     else if (k === '--no-open') a.open = false;
     else if (k === '-h' || k === '--help') { console.log(HELP); process.exit(0); }
     else { console.error(`看不懂的選項：${k}`); console.log(HELP); process.exit(1); }
@@ -96,6 +100,19 @@ async function main() {
   log(`   你和 AI 一起工作 ${t.wallHours.toLocaleString()} 小時，AI 總共做了 ${t.agentHours.toLocaleString()} 小時的事`);
   log(`   ${t.prompts.toLocaleString()} 個指令，${t.activeDays} 天有用，Claude 用了 ${(t.claudeTokens / 1e9).toFixed(2)}B tokens`);
   log(`\n   報告：${out}\n`);
+  if (args.stills) {
+    const dir = out.replace(/\.html$/, '') + '-stills';
+    await renderStills(out, dir, args.stills);
+    log(`   靜態圖：${dir}`);
+  }
+  if (args.video) {
+    const mp4 = out.replace(/\.html$/, '') + '.mp4';
+    log('🎬 正在輸出影片（逐格截圖，大約要幾分鐘）');
+    const t1 = Date.now();
+    await renderVideo(out, mp4, { onProgress: (i, n) => process.stderr.write(`\r   ${Math.round((i / n) * 100)}%   `) });
+    log(`\r   影片：${mp4}（${Math.round((Date.now() - t1) / 1000)} 秒）\n`);
+    if (args.open) openFile(mp4);
+  }
   if (args.open) openFile(out);
 }
 
