@@ -13,6 +13,7 @@ import { scanClaudeAi, findChatExports } from '../src/sources/claude-ai.mjs';
 import { aggregate } from '../src/aggregate.mjs';
 import { renderReport } from '../src/render.mjs';
 import { renderVideo, renderStills } from '../src/video.mjs';
+import { buildPaid, PLANS } from '../src/paid.mjs';
 
 const HELP = `
 agent-recap：你的 AI Agent 年度回顧
@@ -29,12 +30,15 @@ agent-recap：你的 AI Agent 年度回顧
   --out <檔案>        報告存到哪裡（預設 ./agent-recap-<年>.html）
   --video            另外輸出 1080×1920 的 MP4 動態影片（需要 Chrome 與 ffmpeg）
   --music <音檔>      配樂（mp3、m4a、wav），會放進網頁播放器，也會混進影片
+  --plan <方案:月數>  你訂閱的方案和付了幾個月，例如 max20:12（可以給很多次）
+                     方案：${Object.keys(PLANS).join('、')}
+  --paid <金額>       直接填今年付的訂閱費，例如 2400（美元）或 NT$75000（可以給很多次）
   --json             另外輸出一份 JSON
   --no-open          做完不要自動打開
 `;
 
 function parseArgs(argv) {
-  const a = { music: null, video: false, stills: null, year: String(new Date().getFullYear()), chat: [], extra: [], anon: false, codex: true, open: true, json: false, out: null, autoChat: true };
+  const a = { plan: [], paid: [], music: null, video: false, stills: null, year: String(new Date().getFullYear()), chat: [], extra: [], anon: false, codex: true, open: true, json: false, out: null, autoChat: true };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const v = () => argv[++i];
@@ -48,6 +52,8 @@ function parseArgs(argv) {
     else if (k === '--json') a.json = true;
     else if (k === '--video') a.video = true;
     else if (k === '--music') a.music = v();
+    else if (k === '--plan') a.plan.push(v());
+    else if (k === '--paid') a.paid.push(v());
     else if (k === '--stills') { const x = v(); a.stills = x === 'ends' ? 'ends' : x.split(',').map(Number); }
     else if (k === '--no-open') a.open = false;
     else if (k === '-h' || k === '--help') { console.log(HELP); process.exit(0); }
@@ -66,6 +72,8 @@ async function main() {
   if (!all && !(y > 2000)) { console.error('--year 要填年份或 all'); process.exit(1); }
   const from = all ? 0 : new Date(y, 0, 1).getTime();
   const to = all ? Infinity : new Date(y + 1, 0, 1).getTime();
+  let paid = null;
+  try { paid = buildPaid(args.plan, args.paid); } catch (e) { console.error(e.message); process.exit(1); }
   const col = new Collector({ from, to });
   const t0 = Date.now();
 
@@ -92,6 +100,7 @@ async function main() {
   const data = aggregate(col, { year: all ? 'all' : y, anonymize: args.anon });
   data.meta.scanSeconds = Math.round((Date.now() - t0) / 1000);
   data.meta.chatImported = chats.length;
+  data.paid = paid;
 
   const out = path.resolve(args.out || `agent-recap-${all ? 'all' : y}.html`);
   if (args.music && !fs.existsSync(args.music)) { console.error(`找不到配樂檔：${args.music}`); process.exit(1); }
@@ -102,6 +111,7 @@ async function main() {
   log(`\n✅ 完成（${data.meta.scanSeconds} 秒）`);
   log(`   你和 AI 一起工作 ${t.wallHours.toLocaleString()} 小時，AI 總共做了 ${t.agentHours.toLocaleString()} 小時的事`);
   log(`   ${t.prompts.toLocaleString()} 個指令，${t.activeDays} 天有用，Claude 用了 ${(t.claudeTokens / 1e9).toFixed(2)}B tokens`);
+  if (paid) log(`   實際付的訂閱費 US$${paid.usd.toLocaleString()}，同樣用量照 API 價格要 US$${t.costUSD.toLocaleString()}`);
   log(`\n   報告：${out}\n`);
   if (args.stills) {
     const dir = out.replace(/\.html$/, '') + '-stills';

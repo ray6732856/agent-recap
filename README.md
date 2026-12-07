@@ -50,6 +50,29 @@ npx github:ray6732856/agent-recap --video --music 我的配樂.mp3
 
 配樂會放進網頁播放器，也會混進影片。工具會自動讓音樂的收尾對上影片最後一格，音量調到社群平台常用的 -14 LUFS。
 
+## 加上你實際付的訂閱費
+
+影片裡有一幕會把你的用量換算成 API 價格。電腦裡沒有付款紀錄，所以想比較「實際付了多少」要自己填，填了就會多一幕「1 塊錢用出幾塊的 AI」：
+
+```bash
+# 用方案和月數算（照官方月費牌價）
+npx github:ray6732856/agent-recap --video --plan max20:8 --plan pro:4
+
+# 或直接填總金額，美元或新台幣都可以
+npx github:ray6732856/agent-recap --video --paid 1800
+npx github:ray6732856/agent-recap --video --paid NT\$58000
+```
+
+| 方案代號 | 方案 | 月費 |
+| --- | --- | --- |
+| `pro` | Claude Pro | US$20 |
+| `max5` | Claude Max 5x | US$100 |
+| `max20` | Claude Max 20x | US$200 |
+| `plus` | ChatGPT Plus | US$20 |
+| `chatgpt-pro` | ChatGPT Pro | US$200 |
+
+牌價可能調整，年繳或 App 內購的價格也不一樣，用 `--paid` 填刷卡帳單上的金額最準。API 價格只算 Claude，所以比較的時候只拿 Claude 的訂閱費跟它比，ChatGPT 的方案只會算進總額。
+
 ## 會看到什麼
 
 | 畫面 | 內容 |
@@ -65,6 +88,7 @@ npx github:ray6732856/agent-recap --video --music 我的配樂.mp3
 | tokens | Claude 讀寫了多少 tokens |
 | 模型時間軸 | 你這一年換過哪些模型 |
 | 換算 API 價格 | 如果這些用量走 API 計費大約多少錢 |
+| 實際訂閱費 | 有填 `--plan` 或 `--paid` 才會出現：你實際付的錢跟 API 價差幾倍 |
 | 最愛的技能 | 最常用的 Skills 頒獎台 |
 | 帳號 | 這台電腦上出現過幾個帳號 |
 | AI 工作人格 | 依你的使用習慣給的稱號 |
@@ -103,6 +127,8 @@ npx github:ray6732856/agent-recap --extra ~/舊電腦/.claude --extra ~/舊電�
 | `--year 2026` | 要回顧哪一年，預設今年，填 `all` 就是全部 |
 | `--video` | 另外輸出 1080×1920 MP4 |
 | `--music <音檔>` | 配樂（mp3、m4a、wav） |
+| `--plan <方案:月數>` | 你訂閱的方案和付了幾個月，例如 `max20:12`，可以給很多次 |
+| `--paid <金額>` | 今年付的訂閱費，例如 `1800` 或 `NT$58000`，可以給很多次 |
 | `--anon` | 數據頁的專案名稱換成代號 |
 | `--chat <zip>` | claude.ai 匯出的 zip，可以給很多次 |
 | `--extra <資料夾>` | 另一台電腦的 `.claude` 或 `.codex` 資料夾，可以給很多次 |

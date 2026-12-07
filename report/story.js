@@ -5,6 +5,7 @@
 // =====================================================================
 const D = DATA;
 const T = D.totals;
+const PAID = D.paid && D.paid.usd > 0 ? D.paid : null;
 const RENDER = new URLSearchParams(location.search).has('render');
 if (RENDER) document.body.classList.add('render');
 const stage = document.getElementById('stage');
@@ -525,11 +526,56 @@ if (T.costUSD > 0) scene('money', 5.6, '#e6eed2', ({ box, t }) => {
   gsap.set(stamp, { scale: 2.6, autoAlpha: 0, rotation: -30 });
   tl.to(stamp, { scale: 1, autoAlpha: 1, rotation: -12, duration: 0.45, ease: 'power4.in' }, t + 2);
   tl.to(rc, { x: 10, duration: 0.05, yoyo: true, repeat: 5 }, t + 2.45);
-  const s = el('div', 'sub', `約新台幣 <b>${cjk(T.costUSD * 32).join(' ')} 元</b>。訂閱方案實際付的不是這個數字`, box);
+  const s = el('div', 'sub', `約新台幣 <b>${cjk(T.costUSD * 32).join(' ')} 元</b>。${PAID ? '那你實際付了多少？' : '訂閱方案實際付的不是這個數字'}`, box);
   s.style.color = '#1a1612';
   s.style.fontSize = '42px';
   fade(s, t + 2.9);
 }, { wipe: 'up', color: '#1a1612' });
+
+// 12b. 實際付的訂閱費（使用者用 --plan／--paid 填）
+if (PAID && T.costUSD > 0) scene('paid', 6, 'radial-gradient(1000px 900px at 50% 30%,#2b3a1c,#121510 70%)', ({ box, t }) => {
+  fade(el('div', 'k', '但你今年實際付的訂閱費', box), t);
+  const row = el('div', 'row', null, box);
+  const cur = el('div', 'unit', 'US$', row);
+  cur.style.marginRight = '18px';
+  const n = el('div', 'mega', '0', row);
+  n.style.color = '#d8f27a';
+  fade(cur, t + 0.2, 0.4);
+  counter(n, PAID.usd, t + 0.2, 1.3);
+  const ntd = el('div', 'sub', `約新台幣 <b>${cjk(PAID.usd * 32).join(' ')} 元</b>`, box);
+  ntd.style.fontSize = '42px';
+  fade(ntd, t + 1.1);
+
+  const cmp = el('div', 'vs', null, box);
+  const mk = (label, v, w, col) => {
+    const r = el('div', 'vs-row', null, cmp);
+    el('div', 'l', esc(label), r);
+    const tr = el('div', 'tr', null, r);
+    const b = el('b', null, null, tr);
+    b.style.width = w + '%';
+    b.style.background = col;
+    el('div', 'v', `US$${fmt(v)}`, r);
+    gsap.set(b, { scaleX: 0 });
+    return { r, b };
+  };
+  const api = mk('照 API 價格', T.costUSD, 100, '#e6eed2');
+  const pw = Math.max(1.5, Math.min(100, (PAID.compareUSD / T.costUSD) * 100));
+  const sub = mk(PAID.compareUSD < PAID.usd ? 'Claude 訂閱' : '實際訂閱', PAID.compareUSD, pw, '#d8f27a');
+  fade([api.r, sub.r], t + 1.6, 0.4);
+  tl.to(api.b, { scaleX: 1, duration: 0.9, ease: 'power3.out' }, t + 1.8);
+  tl.to(sub.b, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, t + 2.3);
+
+  const ratio = T.costUSD / PAID.compareUSD;
+  const msg = ratio >= 1.5
+    ? `等於 1 塊錢<br>用出 <span style="color:#d8f27a">${fmt(ratio, ratio < 10 ? 1 : 0)} 塊</span>的 AI`
+    : ratio >= 1 ? '訂閱費和 API 價差不多，剛好回本' : '訂閱費比 API 價還高，額度還有空間';
+  const m = el('div', 'h', msg, box);
+  m.style.fontSize = '84px';
+  m.style.lineHeight = '1.25';
+  m.style.marginTop = '70px';
+  rise(m, t + 3.1, { y: 60 });
+  if (ratio >= 1.5) pop(m, t + 3.9, 1.06);
+}, { wipe: 'circle', color: '#f3f6e8' });
 
 // 13. 工具箱冠軍
 const champs = (D.skills.length >= 3 ? D.skills : D.mcp.length >= 3 ? D.mcp : D.tools).slice(0, 3);

@@ -258,7 +258,10 @@ S('money', `
   <div class="kicker reveal">如果照 API 價格算</div>
   <h2 class="reveal d1">這些 Claude 用量如果走 API 計費，大約要</h2>
   <div class="big reveal d2">US$${num(T.costUSD)}</div>
-  <p class="sub reveal d3">約新台幣 <b>${cjk(ntd)} 元</b>（以 1 美元 32 元粗估）。訂閱方案實際付的錢不是這個數字，這只是讓你感受一下自己用了多少。</p>
+  <p class="sub reveal d3">約新台幣 <b>${cjk(ntd)} 元</b>（以 1 美元 32 元粗估）。${D.paid && D.paid.usd > 0
+    ? `你今年實際付的訂閱費是 <b>US$${num(D.paid.usd)}</b>（約新台幣 ${cjk(D.paid.usd * 32)} 元），${T.costUSD >= D.paid.compareUSD * 1.5 ? `同樣的用量照 API 價格是它的 <b>${fmt(T.costUSD / D.paid.compareUSD, 1)} 倍</b>` : '跟 API 價格差不多'}。`
+    : '訂閱方案實際付的錢不是這個數字，這只是讓你感受一下自己用了多少。想比較的話，用 <code>--plan</code> 或 <code>--paid</code> 填你實際付的訂閱費。'}</p>
+  ${D.paid && D.paid.items.length > 1 ? `<div class="list reveal d4" style="margin-top:20px">${D.paid.items.map((p) => bar(p.months ? `${p.name} × ${p.months} 個月` : p.name, p.usd, D.paid.usd, 'var(--codex)', 'US$' + fmt(p.usd))).join('')}</div>` : ''}
   <div class="list reveal d4" style="margin-top:30px">${claudeModels.slice().sort((a, b) => b.cost - a.cost).slice(0, 7).map((m, i, arr) => bar(m.name, m.cost, arr[0].cost || 1, 'var(--hi)', 'US$' + fmt(m.cost))).join('')}</div>
   <p class="note">估算依 Anthropic 公開的 API 牌價：輸入、輸出、讀快取、寫快取分開算。Codex 等其他模型不計入金額。</p>
 `);
@@ -438,7 +441,7 @@ if ($('#dl')) $('#dl').onclick = () => {
   a.click();
 };
 if ($('#cp')) $('#cp').onclick = async () => {
-  const txt = `${isAll ? '' : YEAR + ' '}我的 AI Agent 年度回顧\n和 AI 一起工作 ${fmt(T.wallHours)} 小時，AI 替我做事 ${fmt(T.agentHours)} 小時\n下了 ${fmt(T.prompts)} 個指令，${T.activeDays} 天有開 AI，最長連續 ${T.streak.len} 天\nClaude 用了 ${cjk(T.claudeTokens)} tokens，換算 API 價約 US$${fmt(T.costUSD)}\n我的 AI 工作人格：${D.persona[0].title}`;
+  const txt = `${isAll ? '' : YEAR + ' '}我的 AI Agent 年度回顧\n和 AI 一起工作 ${fmt(T.wallHours)} 小時，AI 替我做事 ${fmt(T.agentHours)} 小時\n下了 ${fmt(T.prompts)} 個指令，${T.activeDays} 天有開 AI，最長連續 ${T.streak.len} 天\nClaude 用了 ${cjk(T.claudeTokens)} tokens，換算 API 價約 US$${fmt(T.costUSD)}${D.paid && D.paid.usd > 0 ? `，實際訂閱費 US$${fmt(D.paid.usd)}` : ''}\n我的 AI 工作人格：${D.persona[0].title}`;
   try { await navigator.clipboard.writeText(txt); toast('已複製'); } catch { prompt('複製這段文字', txt); }
 };
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1600); }
