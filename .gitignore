@@ -1,0 +1,6 @@
+node_modules
+out/
+*.html.bak
+agent-recap-*.html
+agent-recap-*.json
+.DS_Store

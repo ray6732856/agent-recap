@@ -1,0 +1,11 @@
+{
+  "name": "agent-recap",
+  "version": "0.1.0",
+  "description": "你的 AI Agent 年度回顧：只讀本機紀錄，算出你今年花多少時間在 Claude Code、Cowork、Codex 與 claude.ai 上",
+  "type": "module",
+  "bin": { "agent-recap": "bin/agent-recap.mjs" },
+  "files": ["bin", "src", "report"],
+  "engines": { "node": ">=22.15" },
+  "license": "MIT",
+  "keywords": ["claude", "claude-code", "codex", "recap", "wrapped", "ai-agent", "usage"]
+}
