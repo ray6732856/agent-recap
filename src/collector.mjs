@@ -101,6 +101,7 @@ export class Collector {
     const mon = localMonth(ms);
     inc((this.tokensByMonth[mon] ||= {}), sess.source, tokens);
     inc((this.costByMonth[mon] ||= {}), sess.source, cost);
+    sess.cost = (sess.cost || 0) + cost;
     sess.replies++;
   }
 
