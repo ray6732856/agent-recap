@@ -691,20 +691,45 @@ const ui = () => {
   endbox.classList.toggle('show', tt >= total - 0.05);
   playBtn.textContent = tl.paused() || tt >= total ? '▶' : '❚❚';
 };
-tl.eventCallback('onUpdate', ui);
-tl.eventCallback('onComplete', ui);
-const go = (i) => { i = Math.max(0, Math.min(scenes.length - 1, i)); tl.time(scenes[i].t0 + (i ? 0.05 : 0)); tl.play(); ui(); };
+// 配樂：瀏覽器不允許有聲自動播放，第一次點畫面才開聲音
+const bgm = MUSIC ? new Audio(MUSIC) : null;
+const sndBtn = document.getElementById('snd');
+const sndHint = document.getElementById('sndhint');
+let soundOn = false;
+const syncAudio = () => {
+  if (!bgm) return;
+  const playing = soundOn && !tl.paused() && tl.time() < total;
+  if (!playing) { if (!bgm.paused) bgm.pause(); return; }
+  if (Math.abs(bgm.currentTime - tl.time()) > 0.25) bgm.currentTime = Math.min(tl.time(), bgm.duration || tl.time());
+  if (bgm.paused) bgm.play().catch(() => {});
+};
+const setSound = (on) => {
+  soundOn = on;
+  if (sndBtn) sndBtn.textContent = on ? '🔊' : '🔇';
+  if (sndHint) sndHint.hidden = true;
+  syncAudio();
+};
+if (bgm) {
+  sndBtn.hidden = false;
+  sndHint.hidden = false;
+  sndBtn.onclick = (e) => { e.stopPropagation(); setSound(!soundOn); };
+  frame.addEventListener('pointerdown', () => { if (!soundOn && sndHint && !sndHint.hidden) setSound(true); }, { once: true });
+}
+const uiAndSound = () => { ui(); syncAudio(); };
+tl.eventCallback('onUpdate', uiAndSound);
+tl.eventCallback('onComplete', uiAndSound);
+const go = (i) => { i = Math.max(0, Math.min(scenes.length - 1, i)); tl.time(scenes[i].t0 + (i ? 0.05 : 0)); tl.play(); uiAndSound(); };
 document.getElementById('tapL').onclick = () => { const i = cur(); go(tl.time() - scenes[i].t0 > 1.2 ? i : i - 1); };
 document.getElementById('tapR').onclick = () => { const i = cur(); if (i === scenes.length - 1) tl.time(total); else go(i + 1); ui(); };
 segs.onclick = (e) => { const d = e.target.closest('#segs > div'); if (d) go([...segs.children].indexOf(d)); };
-playBtn.onclick = (e) => { e.stopPropagation(); if (tl.time() >= total) tl.restart(); else tl.paused(!tl.paused()); ui(); };
-document.getElementById('replay').onclick = () => { tl.restart(); ui(); };
+playBtn.onclick = (e) => { e.stopPropagation(); if (tl.time() >= total) tl.restart(); else tl.paused(!tl.paused()); uiAndSound(); };
+document.getElementById('replay').onclick = () => { tl.restart(); uiAndSound(); };
 document.getElementById('more').onclick = () => document.getElementById('app').scrollIntoView({ behavior: 'smooth' });
 document.getElementById('below').onclick = () => document.getElementById('app').scrollIntoView({ behavior: 'smooth' });
 // 按住暫停（像限時動態）
 let holdTimer = null, held = false;
-frame.addEventListener('pointerdown', () => { held = false; holdTimer = setTimeout(() => { held = true; tl.pause(); ui(); }, 280); });
-frame.addEventListener('pointerup', () => { clearTimeout(holdTimer); if (held) { tl.play(); ui(); } });
+frame.addEventListener('pointerdown', () => { held = false; holdTimer = setTimeout(() => { held = true; tl.pause(); uiAndSound(); }, 280); });
+frame.addEventListener('pointerup', () => { clearTimeout(holdTimer); if (held) { tl.play(); uiAndSound(); } });
 frame.addEventListener('click', (e) => { if (held) { e.stopPropagation(); held = false; } }, true);
 document.addEventListener('keydown', (e) => {
   if (document.getElementById('player').getBoundingClientRect().bottom < 100) return;
@@ -713,7 +738,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') document.getElementById('tapL').click();
 });
 // 捲到下面的完整數據時暫停
-new IntersectionObserver(([e]) => { if (!e.isIntersecting) tl.pause(); ui(); }, { threshold: 0.3 }).observe(document.getElementById('player'));
+new IntersectionObserver(([e]) => { if (!e.isIntersecting) tl.pause(); uiAndSound(); }, { threshold: 0.3 }).observe(document.getElementById('player'));
 
 // 在瀏覽器裡錄成影片（Chrome／Edge：分享這個分頁，只錄播放器那一塊）
 document.getElementById('rec').onclick = async () => {
@@ -721,7 +746,7 @@ document.getElementById('rec').onclick = async () => {
   if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) return alert(hint);
   let stream;
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, displaySurface: 'browser' }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, displaySurface: 'browser' }, audio: !!bgm, preferCurrentTab: true, selfBrowserSurface: 'include' });
   } catch { return; }
   const [track] = stream.getVideoTracks();
   try { if (window.CropTarget && track.cropTo) await track.cropTo(await CropTarget.fromElement(frame)); } catch {}
@@ -730,7 +755,7 @@ document.getElementById('rec').onclick = async () => {
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   rec.onstop = () => {
-    track.stop();
+    stream.getTracks().forEach((x) => x.stop());
     document.body.classList.remove('recording');
     document.getElementById('rec-dot').style.display = 'none';
     const blob = new Blob(chunks, { type: mime });
@@ -744,8 +769,10 @@ document.getElementById('rec').onclick = async () => {
   frame.scrollIntoView();
   tl.pause(0);
   await new Promise((r) => setTimeout(r, 700));
+  if (bgm) setSound(true);
   rec.start(200);
   tl.play(0);
+  syncAudio();
   const stopAt = () => { if (tl.time() >= total) setTimeout(() => rec.state !== 'inactive' && rec.stop(), 1500); else requestAnimationFrame(stopAt); };
   requestAnimationFrame(stopAt);
 };

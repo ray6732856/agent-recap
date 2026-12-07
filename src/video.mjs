@@ -110,12 +110,38 @@ export async function renderStills(htmlPath, outDir, times) {
   } finally { p.close(); }
 }
 
-export async function renderVideo(htmlPath, outPath, { fps = 30, onProgress } = {}) {
+// 量配樂真正結束的位置（尾端的靜音不算）
+function musicEnd(ffmpeg, file) {
+  const r = spawnSync(ffmpeg, ['-hide_banner', '-i', file, '-af', 'silencedetect=noise=-45dB:d=0.5', '-f', 'null', '-'], { encoding: 'utf8' });
+  const dur = Number((r.stderr.match(/Duration: (\d+):(\d+):([\d.]+)/) || []).slice(1).reduce((a, x, i) => a + Number(x) * [3600, 60, 1][i], 0));
+  const starts = [...r.stderr.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1]));
+  const ends = [...r.stderr.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[1]));
+  const last = starts[starts.length - 1];
+  // 最後一段靜音一路延續到檔案結尾，就把它扣掉
+  if (last != null && (ends.length < starts.length || Math.abs(ends[ends.length - 1] - dur) < 0.1)) return { dur, end: last };
+  return { dur, end: dur };
+}
+
+// 把配樂混進影片：尾奏對齊片尾（±8% 內用 atempo 微調、不變調）、淡入淡出、響度 -14 LUFS
+export function addMusic(videoPath, musicPath, outPath, videoDur) {
+  const ffmpeg = findFfmpeg();
+  const { end } = musicEnd(ffmpeg, musicPath);
+  let tempo = end / videoDur;
+  if (tempo < 0.92 || tempo > 1.08) tempo = 1; // 差太多就不拉，直接截斷加淡出
+  const fadeOut = Math.min(3, videoDur / 10);
+  const af = `${tempo !== 1 ? `atempo=${tempo.toFixed(4)},` : ''}atrim=0:${videoDur.toFixed(2)},afade=t=in:d=0.15,afade=t=out:st=${(videoDur - fadeOut).toFixed(2)}:d=${fadeOut},loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false,aresample=48000`;
+  const r = spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', videoPath, '-i', musicPath, '-filter_complex', `[1:a]${af}[a]`, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', outPath], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error('混音失敗：' + r.stderr);
+  return { tempo };
+}
+
+export async function renderVideo(htmlPath, outPath, { fps = 30, onProgress, music } = {}) {
   const ffmpeg = findFfmpeg();
   if (!ffmpeg) throw new Error('找不到 ffmpeg。macOS 可以用 brew install ffmpeg 安裝，Windows 可以用 winget install ffmpeg。');
   const p = await openPage(htmlPath, 1080, 1920);
+  const silent = music ? outPath.replace(/\.mp4$/, '') + '.silent.mp4' : outPath;
   const ff = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', outPath], { stdio: ['pipe', 'ignore', 'inherit'] });
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', silent], { stdio: ['pipe', 'ignore', 'inherit'] });
   const done = new Promise((res, rej) => ff.on('close', (code) => (code === 0 ? res() : rej(new Error(`ffmpeg 結束代碼 ${code}`)))));
   try {
     const total = Math.ceil((p.duration + 1.5) * fps); // 結尾多停 1.5 秒
@@ -129,5 +155,11 @@ export async function renderVideo(htmlPath, outPath, { fps = 30, onProgress } = 
     p.close();
   }
   await done;
-  return { duration: p.duration };
+  let tempo = null;
+  if (music) {
+    const total = Math.ceil((p.duration + 1.5) * fps) / fps;
+    ({ tempo } = addMusic(silent, music, outPath, total));
+    fs.unlinkSync(silent);
+  }
+  return { duration: p.duration, tempo };
 }

@@ -2,77 +2,115 @@
 
 串流平台、遊戲平台年底都在出年度回顧，那我們每天泡在裡面的 AI Agent 呢？
 
-`agent-recap` 會讀你電腦上 Claude Code、Claude Desktop（Code 分頁與 Cowork）、Codex 留下的紀錄，算出你今年花了多少時間跟 AI 一起工作，做成一支直式的動態回顧：16 個畫面自動播放，每一幕都有動畫，像串流平台的年度回顧一樣可以點左右切換。也可以直接輸出成 1080×1920 的 MP4，拿去發 Reels、Shorts 或限時動態。
+`agent-recap` 會讀你電腦上 Claude Code、Claude Desktop（Code 分頁與 Cowork）、Codex 留下的紀錄，算出你今年跟 AI 一起工作了多久，做成一支直式的動態回顧影片。16 個畫面，每一幕都會動，可以直接發 Reels、Shorts、限時動態。
 
-- **只讀本機檔案，不連網、不上傳**，報告是存在你電腦裡的一個 HTML 檔
+![agent-recap 預覽](docs/preview.png)
+
+- **只讀你電腦裡的檔案，不連網、不上傳**，程式碼全部公開可以檢查
 - 換過很多帳號也沒關係，同一台電腦上的帳號會全部合在一起算
-- 不用安裝任何 npm 套件，只要 Node.js 22.15 以上（要輸出 MP4 另外需要 Chrome 或 Edge，以及 ffmpeg）
+- 不用安裝任何套件
 
-## 會算出什麼
+## 三步驟做出你的回顧
 
-| 頁面 | 內容 |
+**1. 確認電腦有 Node.js 22.15 以上**
+
+在終端機打 `node -v` 看版本。沒有的話到 [nodejs.org](https://nodejs.org) 下載 LTS 版安裝。
+
+**2. 在終端機貼上這一行**
+
+```bash
+npx github:ray6732856/agent-recap
+```
+
+大約 30 秒到 1 分鐘，會自動打開你的回顧。
+
+**3. 存成影片**
+
+播完按「錄成影片下載」（Chrome、Edge 可以用），選「這個分頁」就會錄下整支回顧。
+
+> 不會開終端機？直接跟你的 Claude Code 說：
+> 「幫我執行 `npx github:ray6732856/agent-recap --video`，做完把影片打開給我看」
+
+## 想要更高畫質的影片
+
+```bash
+npx github:ray6732856/agent-recap --video
+```
+
+會另外輸出一支 1080×1920、30fps 的 MP4，跟網頁上看到的一模一樣，大約要 4 分鐘。需要電腦上有 Chrome（或 Edge、Chromium）跟 ffmpeg：
+
+- macOS：`brew install ffmpeg`
+- Windows：`winget install ffmpeg`
+
+想加配樂，準備一個音樂檔：
+
+```bash
+npx github:ray6732856/agent-recap --video --music 我的配樂.mp3
+```
+
+配樂會放進網頁播放器，也會混進影片。工具會自動讓音樂的收尾對上影片最後一格，音量調到社群平台常用的 -14 LUFS。
+
+## 會看到什麼
+
+| 畫面 | 內容 |
 | --- | --- |
-| 一起工作的時間 | 你真的坐在電腦前跟 AI 來回的小時數（多開視窗只算一次），以及 AI 總共替你做事的時數、平均同時開幾個 AI |
-| 你都在哪裡用 | Claude Code、Cowork、Codex、claude.ai 聊天各占多少，從 Desktop App、終端機還是編輯器開工 |
+| 一起工作的時間 | 你真的坐在電腦前跟 AI 來回的小時數，換算成幾個工作天 |
+| 平行的 AI | AI 總共替你做事的時數，平均同時開幾個 AI |
+| 最常待在哪 | Claude Code、Cowork、Codex、claude.ai 聊天各占多少 |
 | 一整年的起伏 | 每個月的時數，哪個月最拚 |
 | 每一天 | 年度熱力圖、最長連續天數、最忙的一天 |
-| 你的作息 | 24 小時分佈、最晚的一次、夜間與週末比例 |
-| 你說了多少 | 指令數、總字數、最常用的開頭 |
-| AI 替你做了什麼 | 工具呼叫次數、Claude 寫了幾行、子代理數量、最常用的工具 |
-| 模型與 token | 總 token 數、模型時間軸 |
-| 換算 API 價格 | 如果這些用量走 API 計費大約多少錢（訂閱方案實際付的不是這個數字） |
-| 工具箱 | 最常用的 Skills、MCP、子代理類型 |
-| 專案 | 花最多時間的資料夾、最長一次不中斷 |
+| 作息 | 24 小時分佈、最晚的一次 |
+| 你說了多少 | 指令數、總字數、你最常用的開頭（例如「幫我」） |
+| AI 動手幾次 | 工具呼叫次數、Claude 寫了幾行 |
+| tokens | Claude 讀寫了多少 tokens |
+| 模型時間軸 | 你這一年換過哪些模型 |
+| 換算 API 價格 | 如果這些用量走 API 計費大約多少錢 |
+| 最愛的技能 | 最常用的 Skills 頒獎台 |
+| 帳號 | 這台電腦上出現過幾個帳號 |
 | AI 工作人格 | 依你的使用習慣給的稱號 |
-| 總整理 | 六個數字一次看完，影片和圖卡都不含專案名稱與帳號 |
+| 總整理 | 六個數字一次看完 |
 
-播完之後往下滑，還有完整的數據頁（含專案排行、資料來源說明、1080×1350 分享圖卡）。
+影片不會出現專案資料夾名稱和帳號 Email。播完往下滑還有完整的數據頁，含專案排行和資料來源說明。
 
-## 開始使用
+## 常見問題
+
+**安全嗎？會不會把我的對話傳出去？**
+不會。程式只讀檔，不會連到任何外部網站，報告是存在你電腦裡的一個 HTML 檔。`--video` 只會在背景開你本機的 Chrome 截圖。
+
+**數字比我想的少？**
+Claude Code 預設只保留 30 天的完整對話，更早的月份只剩「你打過的指令」，那幾個月的時數會偏低。想留久一點，可以在 `~/.claude/settings.json` 加上 `"cleanupPeriodDays": 365`，明年就會完整。
+
+**我有好幾台電腦**
+把另一台的 `.claude`、`.codex` 資料夾複製過來，用 `--extra` 一起算：
 
 ```bash
-git clone https://github.com/ray6732856/agent-recap.git
-cd agent-recap
-node bin/agent-recap.mjs
+npx github:ray6732856/agent-recap --extra ~/舊電腦/.claude --extra ~/舊電腦/.codex
 ```
 
-跑完會自動打開報告。常用選項：
+**我主要用 claude.ai 網頁或 App 聊天**
+那些紀錄在雲端，要先匯出：claude.ai 設定 → 隱私 → 匯出資料，收到 Email 後下載 zip（每個帳號各一份）。放進「下載」資料夾再跑一次，或用 `--chat` 指定。
 
-```bash
-node bin/agent-recap.mjs --video           # 另外輸出 1080×1920 的 MP4
-node bin/agent-recap.mjs --year all        # 看全部，不限今年
-node bin/agent-recap.mjs --anon            # 專案名稱換成代號，方便截圖
-node bin/agent-recap.mjs --extra ~/舊電腦備份/.claude --extra ~/舊電腦備份/.codex
-node bin/agent-recap.mjs --chat ~/Downloads/data-2026-12-01.zip --chat ~/Downloads/data-another-account.zip
-node bin/agent-recap.mjs --json            # 另外輸出一份 JSON
-```
+**時間顯示是哪個時區？**
+你電腦設定的時區。
+
+**支援 Windows 嗎？**
+支援，會讀 `%USERPROFILE%\.claude` 和 `%APPDATA%\Claude`。
+
+## 所有選項
 
 | 選項 | 說明 |
 | --- | --- |
 | `--year 2026` | 要回顧哪一年，預設今年，填 `all` 就是全部 |
-| `--chat <zip>` | claude.ai 匯出的 zip，一個帳號一份，可以給很多次 |
-| `--extra <資料夾>` | 另一台電腦複製過來的 `.claude` 或 `.codex` 資料夾，可以給很多次 |
-| `--anon` | 專案名稱換成代號 |
+| `--video` | 另外輸出 1080×1920 MP4 |
+| `--music <音檔>` | 配樂（mp3、m4a、wav） |
+| `--anon` | 數據頁的專案名稱換成代號 |
+| `--chat <zip>` | claude.ai 匯出的 zip，可以給很多次 |
+| `--extra <資料夾>` | 另一台電腦的 `.claude` 或 `.codex` 資料夾，可以給很多次 |
 | `--no-codex` | 不算 Codex |
 | `--no-auto-chat` | 不要自動去「下載」資料夾找 claude.ai 匯出檔 |
 | `--out <檔案>` | 報告存到哪裡，預設 `./agent-recap-<年>.html` |
-| `--video` | 另外輸出 1080×1920、30fps 的 MP4（需要 Chrome／Edge 與 ffmpeg，約 4 分鐘） |
 | `--json` | 另外輸出 JSON |
 | `--no-open` | 做完不要自動打開 |
-
-## 影片怎麼做的
-
-所有動畫都放在同一條 [GSAP](https://gsap.com) 時間軸上，可以跳到任何一個時間點。`--video` 會在背景開一個無頭 Chrome，一格一格跳到指定時間、截圖，再交給 ffmpeg 合成 MP4，所以影片和網頁上看到的完全一樣，不會掉格。
-
-在報告頁播完時按「錄成影片下載」，Chrome／Edge 會請你選擇分享這個分頁，直接錄下播放器那一塊。這個方式不用裝 ffmpeg，但畫質取決於你的螢幕大小。
-
-## 把 claude.ai 聊天也算進來
-
-網頁版和 App 的聊天紀錄存在雲端，不在你的電腦裡，要先匯出：
-
-1. 到 claude.ai 左下角的設定 → 隱私 → 匯出資料
-2. 收到 Email 後下載 zip（每個帳號都要各做一次）
-3. 把 zip 放在「下載」資料夾再跑一次，或用 `--chat` 指定
 
 ## 讀了哪些檔案
 
@@ -80,7 +118,7 @@ node bin/agent-recap.mjs --json            # 另外輸出一份 JSON
 | --- | --- | --- |
 | Claude Code 對話紀錄 | `~/.claude/projects/**/*.jsonl`（也會找 `~/.claude-*`、`$CLAUDE_CONFIG_DIR`） | 時間、指令、工具、token、模型、帳號 |
 | Claude Code 指令歷史 | `~/.claude/history.jsonl` | 對話紀錄被自動清掉的月份，用它補回你什麼時候在用 |
-| Claude Desktop | `~/Library/Application Support/Claude/claude-code-sessions`、`local-agent-mode-sessions` | Code 分頁與 Cowork 的工作階段、帳號 |
+| Claude Desktop | `~/Library/Application Support/Claude/` 的 `claude-code-sessions`、`local-agent-mode-sessions` | Code 分頁與 Cowork 的工作階段、帳號 |
 | Codex | `~/.codex/state_*.sqlite`、`thread_history_*.sqlite`、`sessions/**/rollout-*.jsonl(.zst)` | 時間、指令、工具、token |
 | claude.ai | 你給的匯出 zip | 聊天時間與指令 |
 
@@ -92,19 +130,26 @@ Windows 對應 `%USERPROFILE%\.claude`、`%APPDATA%\Claude`，Linux 對應 `~/.c
 - 「一起工作的時間」是所有工作階段的**聯集**，同時開好幾個視窗重疊的部分只算一次
 - 「AI 替你做事的時數」是每個工作階段（含子代理）各自加總，比上面多的部分就是平行在跑的時間
 - 腳本自動啟動的工作階段（`claude -p`、SDK、`codex exec`）另外算，不算進你的時間和指令數
-
-## 已知限制
-
-- Claude Code 預設只保留 30 天的完整對話，更早的月份只剩指令歷史，那幾個月的時數會偏低。想留久一點可以在 `~/.claude/settings.json` 設 `"cleanupPeriodDays": 365`
+- API 價格依 Anthropic 公開牌價估算，只是讓你感受用量，訂閱方案實際付的不是這個數字
 - Codex 的 token 數包含快取讀取，所以看起來會很大，不換算金額
-- API 價格依 Anthropic 公開牌價估算，只是讓你感受用量，不是你實際付的錢
+
+## 影片怎麼做的
+
+所有動畫都放在同一條 [GSAP](https://gsap.com) 時間軸上，可以跳到任何一個時間點。`--video` 在背景開一個無頭 Chrome，一格一格跳到指定時間、截圖，再交給 ffmpeg 合成 MP4，所以影片和網頁上看到的完全一樣，不會掉格。
 
 ## English
 
-`agent-recap` builds a "year in review" for your AI agent usage (Claude Code, Claude Desktop Code tab and Cowork, Codex, and optionally claude.ai chat exports) from files already on your machine. Nothing leaves your computer. Run `node bin/agent-recap.mjs` with Node 22.15+. The report is an auto-playing 9:16 animated story (GSAP), and `--video` renders it frame by frame to a 1080×1920 MP4 using your local Chrome and ffmpeg. The UI is in Traditional Chinese for now.
+`agent-recap` builds an animated, YouTube-Recap-style "year in review" of your AI agent usage (Claude Code, Claude Desktop Code tab and Cowork, Codex, and optionally claude.ai chat exports) from files already on your machine. Nothing leaves your computer.
+
+```bash
+npx github:ray6732856/agent-recap            # opens the animated report
+npx github:ray6732856/agent-recap --video    # also renders a 1080×1920 MP4 (needs Chrome + ffmpeg)
+```
+
+Requires Node.js 22.15+. The UI is in Traditional Chinese for now.
 
 ## 授權
 
 MIT。`report/vendor/gsap.min.js` 是 GSAP，依它自己的 [Standard License](https://gsap.com/standard-license) 免費使用與散布。
 
-這是社群做的開源工具，跟 Anthropic、OpenAI、Google 都沒有任何關係。
+這是社群做的開源工具，跟 Anthropic、OpenAI 都沒有任何關係。

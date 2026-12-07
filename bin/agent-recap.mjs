@@ -18,7 +18,7 @@ const HELP = `
 agent-recap：你的 AI Agent 年度回顧
 
 用法
-  npx agent-recap [選項]
+  npx github:ray6732856/agent-recap [選項]
 
 選項
   --year 2026        要回顧哪一年（預設今年），填 all 就是全部
@@ -28,12 +28,13 @@ agent-recap：你的 AI Agent 年度回顧
   --no-codex         不算 Codex
   --out <檔案>        報告存到哪裡（預設 ./agent-recap-<年>.html）
   --video            另外輸出 1080×1920 的 MP4 動態影片（需要 Chrome 與 ffmpeg）
+  --music <音檔>      配樂（mp3、m4a、wav），會放進網頁播放器，也會混進影片
   --json             另外輸出一份 JSON
   --no-open          做完不要自動打開
 `;
 
 function parseArgs(argv) {
-  const a = { video: false, stills: null, year: String(new Date().getFullYear()), chat: [], extra: [], anon: false, codex: true, open: true, json: false, out: null, autoChat: true };
+  const a = { music: null, video: false, stills: null, year: String(new Date().getFullYear()), chat: [], extra: [], anon: false, codex: true, open: true, json: false, out: null, autoChat: true };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const v = () => argv[++i];
@@ -46,6 +47,7 @@ function parseArgs(argv) {
     else if (k === '--out') a.out = v();
     else if (k === '--json') a.json = true;
     else if (k === '--video') a.video = true;
+    else if (k === '--music') a.music = v();
     else if (k === '--stills') { const x = v(); a.stills = x === 'ends' ? 'ends' : x.split(',').map(Number); }
     else if (k === '--no-open') a.open = false;
     else if (k === '-h' || k === '--help') { console.log(HELP); process.exit(0); }
@@ -92,7 +94,8 @@ async function main() {
   data.meta.chatImported = chats.length;
 
   const out = path.resolve(args.out || `agent-recap-${all ? 'all' : y}.html`);
-  fs.writeFileSync(out, renderReport(data));
+  if (args.music && !fs.existsSync(args.music)) { console.error(`找不到配樂檔：${args.music}`); process.exit(1); }
+  fs.writeFileSync(out, renderReport(data, { music: args.music }));
   if (args.json) fs.writeFileSync(out.replace(/\.html$/, '') + '.json', JSON.stringify(data, null, 2));
 
   const t = data.totals;
@@ -109,7 +112,7 @@ async function main() {
     const mp4 = out.replace(/\.html$/, '') + '.mp4';
     log('🎬 正在輸出影片（逐格截圖，大約要幾分鐘）');
     const t1 = Date.now();
-    await renderVideo(out, mp4, { onProgress: (i, n) => process.stderr.write(`\r   ${Math.round((i / n) * 100)}%   `) });
+    await renderVideo(out, mp4, { music: args.music, onProgress: (i, n) => process.stderr.write(`\r   ${Math.round((i / n) * 100)}%   `) });
     log(`\r   影片：${mp4}（${Math.round((Date.now() - t1) / 1000)} 秒）\n`);
     if (args.open) openFile(mp4);
   }
